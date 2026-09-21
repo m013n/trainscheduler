@@ -77,6 +77,12 @@ export const MemberHistoryPopover: React.FC<MemberHistoryPopoverProps> = ({
   const conductorCount = useMemo(() => rides.filter((r) => r.role === 'Conductor').length, [rides]);
   const passengerCount = rides.length - conductorCount;
 
+  const fourWeeksAgo = useMemo(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 28);
+    return d;
+  }, []);
+
   // Position: prefer right of anchor, flip left if needed, clamp vertically
   useEffect(() => {
     const viewportW = window.innerWidth;
@@ -169,17 +175,29 @@ export const MemberHistoryPopover: React.FC<MemberHistoryPopoverProps> = ({
             <span className="italic">No past train rides recorded.</span>
           </div>
         ) : (
-          rides.map((ride, idx) => (
+          rides.map((ride, idx) => {
+            const isRecent = ride.date >= fourWeeksAgo;
+            return (
             <div
               key={`${ride.weekKey}-${ride.date.getTime()}-${idx}`}
-              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-800/50 border border-slate-800"
+              className={clsx(
+                'flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border',
+                isRecent
+                  ? 'bg-emerald-900/30 border-emerald-700/40'
+                  : 'bg-slate-800/50 border-slate-800'
+              )}
             >
               <div className="flex flex-col min-w-0">
-                <span className="font-semibold text-slate-200">
+                <span
+                  className={clsx(
+                    'font-semibold',
+                    isRecent ? 'text-emerald-200' : 'text-slate-200'
+                  )}
+                >
                   {getDayShortName(ride.date.getDay() === 0 ? 7 : ride.date.getDay())} · {formatRideDate(ride.date)}
                 </span>
                 {ride.notes && (
-                  <span className="text-[10px] text-slate-500 italic truncate" title={ride.notes}>
+                  <span className="text-[10px] text-slate-400 italic truncate" title={ride.notes}>
                     {ride.notes}
                   </span>
                 )}
@@ -195,7 +213,8 @@ export const MemberHistoryPopover: React.FC<MemberHistoryPopoverProps> = ({
                 {ride.role}
               </span>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 
