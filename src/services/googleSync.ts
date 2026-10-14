@@ -85,12 +85,12 @@ export const APPS_SCRIPT_TEMPLATE = `function doPost(e) {
   }
 }`;
 
-export function getRecent4WeeksHistory(data: AppData): ScheduleHistoryRow[] {
+export function getRecent5WeeksHistory(data: AppData): ScheduleHistoryRow[] {
   const memberMap = new Map<string, Member>(data.members.map((m) => [m.id, m]));
 
   const activeOffset = getWeekOffsetFromKey(data.activeWeekKey) ?? 1;
-  // Calculate offsets for the active week and preceding 3 weeks (total 4 weeks)
-  const offsets = [activeOffset, activeOffset - 1, activeOffset - 2, activeOffset - 3];
+  // Calculate offsets for the active week and preceding 4 weeks (total 5 weeks)
+  const offsets = [activeOffset, activeOffset - 1, activeOffset - 2, activeOffset - 3, activeOffset - 4];
 
   const rows: ScheduleHistoryRow[] = [];
 
@@ -169,14 +169,14 @@ export function generateHistoryCSV(rows: ScheduleHistoryRow[]): string {
 }
 
 export function downloadHistoryCSV(data: AppData): void {
-  const rows = getRecent4WeeksHistory(data);
+  const rows = getRecent5WeeksHistory(data);
   const csvContent = generateHistoryCSV(rows);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   const dateStr = new Date().toISOString().slice(0, 10);
   a.href = url;
-  a.download = `train-schedule-4week-history-${dateStr}.csv`;
+  a.download = `train-schedule-5week-history-${dateStr}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -191,7 +191,7 @@ export async function syncToGoogleSheets(
     return { success: false, message: 'Please provide a valid Google Apps Script Web App URL.' };
   }
 
-  const rows = getRecent4WeeksHistory(data);
+  const rows = getRecent5WeeksHistory(data);
   const payload = {
     updatedAt: new Date().toISOString(),
     totalRows: rows.length,
@@ -212,7 +212,7 @@ export async function syncToGoogleSheets(
 
     return {
       success: true,
-      message: `Successfully synced ${rows.length} schedule entries (last 4 weeks) to Google Sheets! Check your Google Sheet to view the updated "Train History" tab.`,
+      message: `Successfully synced ${rows.length} schedule entries (last 5 weeks) to Google Sheets! Check your Google Sheet to view the updated "Train History" tab.`,
     };
   } catch (err) {
     console.error('Google Sheets sync error:', err);

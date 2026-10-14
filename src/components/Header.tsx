@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
           type="button"
           onClick={onOpenGoogleSync}
           className="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/80 px-3 py-1.5 rounded-lg transition font-medium cursor-pointer"
-          title="Sync 4-week train history to Google Sheets or export CSV"
+          title="Sync 5-week train history to Google Sheets or export CSV"
         >
           <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
           <span>Google Sheets</span>

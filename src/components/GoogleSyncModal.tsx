@@ -90,7 +90,7 @@ export const GoogleSyncModal: React.FC<GoogleSyncModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-100">Google Sheets Cloud Sync</h2>
-              <p className="text-xs text-slate-400">Sync 4 weeks of train history to a Google Sheet</p>
+              <p className="text-xs text-slate-400">Sync 5 weeks of train history to a Google Sheet</p>
             </div>
           </div>
           <button
@@ -185,7 +185,7 @@ export const GoogleSyncModal: React.FC<GoogleSyncModalProps> = ({
                   className="w-full flex items-center justify-center space-x-2.5 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-xl shadow-lg shadow-emerald-950/40 transition-all disabled:opacity-50"
                 >
                   <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-                  <span>{syncing ? 'Syncing...' : 'Sync 4 Weeks to Google Sheets'}</span>
+                  <span>{syncing ? 'Syncing...' : 'Sync 5 Weeks to Google Sheets'}</span>
                 </button>
 
                 {/* Local CSV Backup Download */}
@@ -194,7 +194,7 @@ export const GoogleSyncModal: React.FC<GoogleSyncModalProps> = ({
                   className="w-full flex items-center justify-center space-x-2.5 py-3 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium rounded-xl transition-all"
                 >
                   <Download className="w-4 h-4 text-slate-400" />
-                  <span>Download 4-Week CSV</span>
+                  <span>Download 5-Week CSV</span>
                 </button>
               </div>
 
@@ -202,7 +202,7 @@ export const GoogleSyncModal: React.FC<GoogleSyncModalProps> = ({
               <div className="p-4 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-400 space-y-1">
                 <p className="font-medium text-slate-300">What gets exported?</p>
                 <p>
-                  Exports 28 days of schedule data (the active schedule week + the 3 prior weeks). Each row includes the week date range, calendar date, day of week, conductor name, passenger name, and any day notes.
+                  Exports 35 days of schedule data (the active schedule week + the 4 prior weeks). Each row includes the week date range, calendar date, day of week, conductor name, passenger name, and any day notes.
                 </p>
               </div>
             </div>
@@ -217,7 +217,7 @@ export const GoogleSyncModal: React.FC<GoogleSyncModalProps> = ({
                   <span>Create or Open a Google Sheet</span>
                 </h3>
                 <p className="text-xs text-slate-400 pl-7">
-                  Open the shared Google Sheet where you want your 4-week train history saved.
+                  Open the shared Google Sheet where you want your 5-week train history saved.
                 </p>
               </div>
 
@@ -280,7 +280,7 @@ export const GoogleSyncModal: React.FC<GoogleSyncModalProps> = ({
                   <span>Paste Web App URL into Train Scheduler</span>
                 </h3>
                 <p className="text-xs text-slate-400 pl-7">
-                  Return to the <strong className="text-emerald-400">Sync & Export</strong> tab in this modal, paste your Web App URL, and click <strong className="text-slate-200">Sync 4 Weeks to Google Sheets</strong>!
+                  Return to the <strong className="text-emerald-400">Sync & Export</strong> tab in this modal, paste your Web App URL, and click <strong className="text-slate-200">Sync 5 Weeks to Google Sheets</strong>!
                 </p>
               </div>
             </div>
