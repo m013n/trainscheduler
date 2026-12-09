@@ -19,27 +19,47 @@ export function getPlaceholderName(id: string | null | undefined): string | null
 }
 
 export const DAY_NAMES: string[] = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
+  'Drone',
+  'Build',
+  'Research',
+  'Hero',
+  'Training',
+  'Enemy Buster',
+  'Rest',
+];
+
+export const DAY_DETAILS: string[] = [
+  'r3',
+  'r3',
+  'r4',
+  'vs/drone',
+  'vs/7.2',
+  'donation',
+  'nomination/HQ',
 ];
 
 export const DAY_SHORT_NAMES: string[] = [
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-  'Sun',
+  'Drone',
+  'Build',
+  'Rsch',
+  'Hero',
+  'Train',
+  'Enemy',
+  'Rest',
 ];
 
 export function getDayName(dayNumber: number): string {
+  const name = getDayBaseName(dayNumber);
+  const details = getDayDetails(dayNumber);
+  return details ? `${name} (${details})` : name;
+}
+
+export function getDayBaseName(dayNumber: number): string {
   return DAY_NAMES[dayNumber - 1] || `Day ${dayNumber}`;
+}
+
+export function getDayDetails(dayNumber: number): string {
+  return DAY_DETAILS[dayNumber - 1] || '';
 }
 
 export function getDayShortName(dayNumber: number): string {
@@ -49,10 +69,10 @@ export function getDayShortName(dayNumber: number): string {
 export function getMondayOfWeek(weekOffset: number = 1): Date {
   const now = new Date();
   const currentDayOfWeek = now.getDay(); // 0 is Sunday, 1 is Monday, ..., 6 is Saturday
-  const distToThisMonday = (currentDayOfWeek + 6) % 7;
-  
+  // Weeks run Sunday-Saturday (Drone day = Sunday) but stay keyed by the Monday
+  // inside the week, so Sunday belongs to the week that starts on that day.
   const monday = new Date(now);
-  monday.setDate(now.getDate() - distToThisMonday + (weekOffset * 7));
+  monday.setDate(now.getDate() - currentDayOfWeek + 1 + (weekOffset * 7));
   monday.setHours(0, 0, 0, 0);
   return monday;
 }
@@ -84,7 +104,7 @@ export function getWeekOffsetFromKey(weekKey: string): number | null {
 export function getDayDate(dayNumber: number, weekOffset: number = 1): Date {
   const monday = getMondayOfWeek(weekOffset);
   const targetDate = new Date(monday);
-  targetDate.setDate(monday.getDate() + (dayNumber - 1));
+  targetDate.setDate(monday.getDate() + (dayNumber - 2));
   return targetDate;
 }
 
@@ -101,12 +121,14 @@ export function getWeekDateRange(weekOffset: number = 1): {
 } {
   const monday = getMondayOfWeek(weekOffset);
   const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+  sunday.setDate(monday.getDate() - 1);
+  const saturday = new Date(sunday);
+  saturday.setDate(sunday.getDate() + 6);
   
-  const startMonth = monday.getMonth() + 1;
-  const startDateNum = monday.getDate();
-  const endMonth = sunday.getMonth() + 1;
-  const endDateNum = sunday.getDate();
+  const startMonth = sunday.getMonth() + 1;
+  const startDateNum = sunday.getDate();
+  const endMonth = saturday.getMonth() + 1;
+  const endDateNum = saturday.getDate();
   
   const formattedRange = `${startMonth}/${startDateNum} - ${endMonth}/${endDateNum}`;
   
@@ -119,8 +141,8 @@ export function getWeekDateRange(weekOffset: number = 1): {
 
   return {
     formattedRange,
-    startDate: monday,
-    endDate: sunday,
+    startDate: sunday,
+    endDate: saturday,
     label,
   };
 }

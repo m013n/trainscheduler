@@ -4,8 +4,7 @@ import {
   Member,
   ScheduleHistory,
   getWeekKey,
-  PLACEHOLDER_NOMINATION,
-  PLACEHOLDER_ROLL_DICE,
+  isPlaceholder,
 } from '../types';
 
 const STORAGE_KEY = 'alliance_train_scheduler_data';
@@ -233,21 +232,24 @@ export function mergeImportedData(currentData: AppData, rawImported: unknown): {
 
         const rawC = importedDay?.conductorId || currentDay?.conductorId || null;
         if (rawC) {
-          const canonicalC = idRemap.get(rawC) || rawC;
-          const member = mergedMemberMap.get(canonicalC);
-          if (member && (member.level === 'r4' || member.level === 'r5')) {
-            conductorId = canonicalC;
+          if (isPlaceholder(rawC)) {
+            conductorId = rawC;
+          } else {
+            const canonicalC = idRemap.get(rawC) || rawC;
+            if (mergedMemberMap.has(canonicalC)) {
+              conductorId = canonicalC;
+            }
           }
         }
 
         const rawP = importedDay?.passengerId || currentDay?.passengerId || null;
         if (rawP) {
-          if (rawP === PLACEHOLDER_ROLL_DICE || rawP === PLACEHOLDER_NOMINATION) {
+          if (isPlaceholder(rawP)) {
             passengerId = rawP;
           } else {
             const canonicalP = idRemap.get(rawP) || rawP;
             const member = mergedMemberMap.get(canonicalP);
-            if (member && ['r1', 'r2', 'r3'].includes(member.level)) {
+            if (member) {
               passengerId = canonicalP;
             }
           }
@@ -356,11 +358,11 @@ export function normalizeAppData(data: Partial<AppData>): AppData {
     let passengerId = existingDay?.passengerId || null;
 
     // Clear only if the referenced member was deleted; rank changes don't invalidate a slot
-    if (conductorId && !memberMap.get(conductorId)) {
+    if (conductorId && !isPlaceholder(conductorId) && !memberMap.get(conductorId)) {
       conductorId = null;
     }
 
-    if (passengerId && passengerId !== PLACEHOLDER_ROLL_DICE && passengerId !== PLACEHOLDER_NOMINATION && !memberMap.get(passengerId)) {
+    if (passengerId && !isPlaceholder(passengerId) && !memberMap.get(passengerId)) {
       passengerId = null;
     }
 

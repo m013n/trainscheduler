@@ -74,6 +74,17 @@ const PriorWeekRow: React.FC<{
                   </span>
                   <span className="text-[9px] font-semibold text-amber-200 truncate">{conductor.name}</span>
                 </div>
+              ) : isPlaceholder(day.conductorId) ? (
+                <div className="flex items-center gap-1 bg-violet-950/30 border border-violet-500/40 rounded px-1 py-0.5 min-w-0">
+                  {day.conductorId === '__PLACEHOLDER_ROLL_THE_DICE__' ? (
+                    <Dices className="w-2.5 h-2.5 text-pink-400 shrink-0" />
+                  ) : (
+                    <Award className="w-2.5 h-2.5 text-cyan-400 shrink-0" />
+                  )}
+                  <span className="text-[9px] font-semibold text-violet-200 truncate italic">
+                    {getPlaceholderName(day.conductorId)}
+                  </span>
+                </div>
               ) : (
                 <div className="border border-dashed border-slate-700/60 rounded px-1 py-0.5 text-[8px] text-slate-600 text-center italic">
                   Empty

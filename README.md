@@ -1,6 +1,6 @@
 # Last War Alliance Train Scheduler
 
-A desktop scheduler for organizing a seven-day alliance train. Assign one R4/R5 conductor and one R1-R3 member, or a placeholder, to each day and copy the finished schedule to the clipboard.
+A desktop scheduler for organizing a seven-day alliance train. Assign any member as conductor or passenger, or use a passenger placeholder, for each day and copy the finished schedule to the clipboard.
 
 ## Features
 
@@ -8,7 +8,7 @@ A desktop scheduler for organizing a seven-day alliance train. Assign one R4/R5 
 - Promote, demote, rename, and remove members
 - Maintain conductor ordering for the schedule
 - Assign conductors and passengers across seven days
-- Use `Roll the dice` and `Nomination` passenger placeholders
+- Use `Roll the dice` and `Nomination` placeholders in conductor or passenger slots
 - Browse independent schedules by week, with each week kept in history
 - Generate a formatted weekly schedule and copy it to the clipboard
 - Sync the last five weeks of train history to Google Sheets via Apps Script
@@ -70,13 +70,13 @@ npm run lint
 
 1. Add members and assign each member an alliance level.
 2. Select a member from the roster.
-3. Select a target day and click the button labeled with that member, such as `Add Arthur Pendragon to Monday`.
-4. For a passenger slot, use `Roll the dice` or `Nomination` when a named member is not needed.
+3. Select a target day and use `Add to Conductor` or `Add to Passenger (VIP)` to place the selected member in either slot, regardless of their alliance level.
+4. Use `Roll the dice` or `Nomination` in either the conductor or passenger slot when a named member is not needed.
 5. Fill all seven conductor and passenger slots.
-6. Choose the schedule week, then click `Generate Train Schedule` to copy the formatted schedule.
+6. Choose the schedule week, then click `Generate Train Schedule` to copy the formatted schedule. Each line ends with the day details, for example `Drone: Alice - Bob (r3)`.
 7. Open `Google Sheets` in the header to connect your Apps Script Web App and sync the last five weeks of history.
 
-R4 and R5 members can fill conductor slots. R1, R2, and R3 members can fill passenger slots.
+Any member can fill either schedule slot. `VIP` is part of the passenger button label only; assigning a member does not change their alliance level or add a persistent VIP status.
 
 ## Data and Backups
 

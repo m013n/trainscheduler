@@ -111,7 +111,9 @@ export function getRecent5WeeksHistory(data: AppData): ScheduleHistoryRow[] {
 
       let conductorName = '';
       if (dayData?.conductorId) {
-        conductorName = memberMap.get(dayData.conductorId)?.name || '';
+        conductorName = isPlaceholder(dayData.conductorId)
+          ? getPlaceholderName(dayData.conductorId) || ''
+          : memberMap.get(dayData.conductorId)?.name || '';
       }
 
       let passengerName = '';

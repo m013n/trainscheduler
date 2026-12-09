@@ -282,44 +282,71 @@ export const App: React.FC = () => {
     });
   };
 
-  // "All aboard!" Action
-  const handleAllAboard = () => {
+  // Assign the selected member to either slot, regardless of alliance level.
+  const handleAssignMember = (slotType: 'conductor' | 'passenger') => {
     if (!selectedMember) return;
 
-    const isConductor = selectedMember.level === 'r4' || selectedMember.level === 'r5';
+    const assignedDay = schedule.find((day) => day.dayNumber === selectedDayNumber);
+    const completesDay = slotType === 'conductor'
+      ? assignedDay?.passengerId != null
+      : assignedDay?.conductorId != null;
 
     updateActiveSchedule((prev) =>
       prev.map((day) => {
         if (day.dayNumber === selectedDayNumber) {
-          if (isConductor) {
-            return { ...day, conductorId: selectedMember.id };
-          } else {
-            return { ...day, passengerId: selectedMember.id };
-          }
+          return {
+            ...day,
+            [slotType === 'conductor' ? 'conductorId' : 'passengerId']: selectedMember.id,
+          };
         }
         return day;
       })
     );
 
-    // Auto-advance target day to next day or next incomplete day if convenient
-    const nextDay = selectedDayNumber < 7 ? selectedDayNumber + 1 : 1;
-    setSelectedDayNumber(nextDay);
+    if (completesDay) {
+      const nextDay = selectedDayNumber < 7 ? selectedDayNumber + 1 : 1;
+      setSelectedDayNumber(nextDay);
+    }
   };
 
-  // Set placeholder for passenger slot
-  const handleSetPlaceholder = (placeholderType: string) => {
+  // Set placeholder for either slot
+  const handleSetPlaceholder = (placeholderType: string, slotType: 'conductor' | 'passenger') => {
+    const assignedDay = schedule.find((day) => day.dayNumber === selectedDayNumber);
+    const completesDay = slotType === 'conductor'
+      ? assignedDay?.passengerId != null
+      : assignedDay?.conductorId != null;
+
     updateActiveSchedule((prev) =>
       prev.map((day) => {
         if (day.dayNumber === selectedDayNumber) {
-          return { ...day, passengerId: placeholderType };
+          return {
+            ...day,
+            [slotType === 'conductor' ? 'conductorId' : 'passengerId']: placeholderType,
+          };
         }
         return day;
       })
     );
 
-    // Auto-advance target day
-    const nextDay = selectedDayNumber < 7 ? selectedDayNumber + 1 : 1;
-    setSelectedDayNumber(nextDay);
+    if (completesDay) {
+      const nextDay = selectedDayNumber < 7 ? selectedDayNumber + 1 : 1;
+      setSelectedDayNumber(nextDay);
+    }
+  };
+
+  // Set placeholder on a specific day's slot (from the grid)
+  const handleSetDayPlaceholder = (
+    dayNumber: number,
+    slotType: 'conductor' | 'passenger',
+    placeholderType: string
+  ) => {
+    updateActiveSchedule((prev) =>
+      prev.map((day) =>
+        day.dayNumber === dayNumber
+          ? { ...day, [slotType === 'conductor' ? 'conductorId' : 'passengerId']: placeholderType }
+          : day
+      )
+    );
   };
 
   // Remove single slot
@@ -510,7 +537,7 @@ export const App: React.FC = () => {
           onMoveConductor={handleMoveConductor}
         />
 
-        {/* "All aboard!" Action & Generator Bar */}
+        {/* Member Assignment & Generator Bar */}
         <ScheduleGenerator
           schedule={schedule}
           membersMap={membersMap}
@@ -518,7 +545,7 @@ export const App: React.FC = () => {
           selectedDayNumber={selectedDayNumber}
           weekOffset={weekOffset}
           onWeekOffsetChange={handleWeekOffsetChange}
-          onAllAboard={handleAllAboard}
+          onAssignMember={handleAssignMember}
           onSetPlaceholder={handleSetPlaceholder}
           onSelectDay={setSelectedDayNumber}
         />
@@ -531,6 +558,7 @@ export const App: React.FC = () => {
           weekOffset={weekOffset}
           onSelectDay={setSelectedDayNumber}
           onRemoveSlot={handleRemoveSlot}
+          onSetPlaceholder={handleSetDayPlaceholder}
           onClearDay={handleClearDay}
           onClearAll={handleClearAllSchedule}
           onUpdateNotes={handleUpdateNotes}

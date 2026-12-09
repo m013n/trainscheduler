@@ -3,8 +3,12 @@ import {
   DaySchedule,
   Member,
   isPlaceholder,
+  PLACEHOLDER_ROLL_DICE,
+  PLACEHOLDER_NOMINATION,
   getPlaceholderName,
   getDayName,
+  getDayBaseName,
+  getDayDetails,
   getDayDateString,
   getWeekDateRange,
 } from '../types';
@@ -18,6 +22,7 @@ interface ScheduleGridProps {
   weekOffset: number;
   onSelectDay: (dayNumber: number) => void;
   onRemoveSlot: (dayNumber: number, slotType: 'conductor' | 'passenger') => void;
+  onSetPlaceholder: (dayNumber: number, slotType: 'conductor' | 'passenger', placeholderType: string) => void;
   onClearDay: (dayNumber: number) => void;
   onClearAll: () => void;
   onUpdateNotes: (dayNumber: number, notes: string) => void;
@@ -38,10 +43,37 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
   weekOffset,
   onSelectDay,
   onRemoveSlot,
+  onSetPlaceholder,
   onClearDay,
   onClearAll,
   onUpdateNotes,
 }) => {
+  const renderEmptySlot = (dayNumber: number, slotType: 'conductor' | 'passenger') => (
+    <div className="border border-dashed border-slate-700/80 rounded px-1.5 py-1.5 bg-slate-900/40 flex items-center gap-1">
+      {[
+        { type: PLACEHOLDER_ROLL_DICE, label: 'Dice', Icon: Dices, color: 'text-pink-400 hover:bg-pink-950/40 hover:border-pink-500/40' },
+        { type: PLACEHOLDER_NOMINATION, label: 'Nominate', Icon: Award, color: 'text-cyan-400 hover:bg-cyan-950/40 hover:border-cyan-500/40' },
+      ].map(({ type, label, Icon, color }) => (
+        <button
+          key={type}
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSetPlaceholder(dayNumber, slotType, type);
+          }}
+          title={`Set ${getPlaceholderName(type)}`}
+          className={clsx(
+            'flex-1 flex items-center justify-center gap-1 text-[10px] font-semibold rounded border border-slate-700 py-0.5 transition',
+            color
+          )}
+        >
+          <Icon className="w-3 h-3" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   const filledSlotsCount = schedule.reduce((acc, day) => {
     return acc + (day.conductorId ? 1 : 0) + (day.passengerId ? 1 : 0);
   }, 0);
@@ -92,9 +124,11 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
           const isSelected = day.dayNumber === selectedDayNumber;
           const conductor = day.conductorId ? membersMap.get(day.conductorId) : null;
           const passenger = day.passengerId ? membersMap.get(day.passengerId) : null;
+          const isConductorFilled = !!conductor || isPlaceholder(day.conductorId);
           const isPassengerFilled = !!passenger || isPlaceholder(day.passengerId);
-          const isDayComplete = !!conductor && isPassengerFilled;
+          const isDayComplete = isConductorFilled && isPassengerFilled;
           const dayDateStr = getDayDateString(day.dayNumber, weekOffset);
+          const dayDetails = getDayDetails(day.dayNumber);
 
           return (
             <div
@@ -115,18 +149,18 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
                       'text-xs font-bold uppercase tracking-wider',
                       isSelected ? 'text-indigo-300' : 'text-slate-200'
                     )}>
-                      {getDayName(day.dayNumber)}
+                      {getDayBaseName(day.dayNumber)}
                     </span>
                     {isDayComplete && (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     )}
                   </div>
                   <span className="text-[10px] text-slate-400 font-medium font-mono">
-                    {dayDateStr}
+                    {dayDateStr}{dayDetails && ` (${dayDetails})`}
                   </span>
                 </div>
 
-                {(conductor || passenger || isPlaceholder(day.passengerId)) && (
+                {(conductor || passenger || isPlaceholder(day.conductorId) || isPlaceholder(day.passengerId)) && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -141,11 +175,11 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
                 )}
               </div>
 
-              {/* Slot 1: Conductor (R4/R5) */}
+              {/* Slot 1: Conductor (any member or placeholder) */}
               <div className="flex flex-col gap-1 mb-2">
                 <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                  Conductor (R4/R5)
+                  Conductor
                 </span>
                 {conductor ? (
                   <div className="flex items-center justify-between bg-amber-950/20 border border-amber-500/30 rounded px-2 py-1.5">
@@ -169,18 +203,40 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
                       <X className="w-3 h-3" />
                     </button>
                   </div>
-                ) : (
-                  <div className="border border-dashed border-slate-700/80 rounded px-2 py-1.5 text-[11px] text-slate-500 text-center italic bg-slate-900/40">
-                    Empty slot
+                ) : isPlaceholder(day.conductorId) ? (
+                  <div className="flex items-center justify-between bg-violet-950/30 border border-violet-500/40 rounded px-2 py-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                      {day.conductorId === '__PLACEHOLDER_ROLL_THE_DICE__' ? (
+                        <Dices className="w-3.5 h-3.5 text-pink-400 shrink-0" />
+                      ) : (
+                        <Award className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      )}
+                      <span className="text-xs font-semibold text-violet-200 truncate italic">
+                        {getPlaceholderName(day.conductorId)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRemoveSlot(day.dayNumber, 'conductor');
+                      }}
+                      className="text-violet-400/60 hover:text-violet-300 p-0.5"
+                      title="Remove placeholder"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
                   </div>
+                ) : (
+                  renderEmptySlot(day.dayNumber, 'conductor')
                 )}
               </div>
 
-              {/* Slot 2: Passenger (R1/R2/R3 or Placeholder) */}
+              {/* Slot 2: Passenger (any member or placeholder) */}
               <div className="flex flex-col gap-1">
                 <span className="text-[10px] font-semibold text-blue-400 uppercase tracking-wider flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
-                  Passenger (R1-R3)
+                  Passenger
                 </span>
                 {passenger ? (
                   <div className="flex items-center justify-between bg-blue-950/20 border border-blue-500/30 rounded px-2 py-1.5">
@@ -229,9 +285,7 @@ export const ScheduleGrid: React.FC<ScheduleGridProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <div className="border border-dashed border-slate-700/80 rounded px-2 py-1.5 text-[11px] text-slate-500 text-center italic bg-slate-900/40">
-                    Empty slot
-                  </div>
+                  renderEmptySlot(day.dayNumber, 'passenger')
                 )}
               </div>
 

@@ -7,11 +7,13 @@ import {
   isPlaceholder,
   getPlaceholderName,
   getDayName,
+  getDayBaseName,
+  getDayDetails,
   getDayShortName,
   getWeekDateRange,
 } from '../types';
 import { copyToClipboard } from '../services/storage';
-import { Copy, Check, Sparkles, AlertCircle, Train, Dices, Award, ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { Copy, Check, Sparkles, AlertCircle, Train, Users, Dices, Award, ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import clsx from 'clsx';
 
 interface ScheduleGeneratorProps {
@@ -21,8 +23,8 @@ interface ScheduleGeneratorProps {
   selectedDayNumber: number;
   weekOffset: number;
   onWeekOffsetChange: (offset: number) => void;
-  onAllAboard: () => void;
-  onSetPlaceholder: (placeholderType: string) => void;
+  onAssignMember: (slotType: 'conductor' | 'passenger') => void;
+  onSetPlaceholder: (placeholderType: string, slotType: 'conductor' | 'passenger') => void;
   onSelectDay: (day: number) => void;
 }
 
@@ -33,7 +35,7 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
   selectedDayNumber,
   weekOffset,
   onWeekOffsetChange,
-  onAllAboard,
+  onAssignMember,
   onSetPlaceholder,
   onSelectDay,
 }) => {
@@ -56,27 +58,35 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
   const generateScheduleText = (): string => {
     const header = `Train Schedule ${currentWeekInfo.formattedRange}\n`;
     const lines = schedule.map((day) => {
-      const conductor = day.conductorId ? membersMap.get(day.conductorId) : null;
-      let passengerName = 'None';
-      if (day.passengerId) {
-        if (isPlaceholder(day.passengerId)) {
-          passengerName = getPlaceholderName(day.passengerId) || 'None';
+      let conductorName = '';
+      if (day.conductorId) {
+        if (isPlaceholder(day.conductorId)) {
+          conductorName = getPlaceholderName(day.conductorId) || '';
         } else {
-          const passenger = membersMap.get(day.passengerId);
-          passengerName = passenger ? passenger.name : 'None';
+          conductorName = membersMap.get(day.conductorId)?.name || '';
         }
       }
-      const conductorName = conductor ? conductor.name : 'None';
-      const dayName = getDayName(day.dayNumber);
+      let passengerName = '';
+      if (day.passengerId) {
+        if (isPlaceholder(day.passengerId)) {
+          passengerName = getPlaceholderName(day.passengerId) || '';
+        } else {
+          passengerName = membersMap.get(day.passengerId)?.name || '';
+        }
+      }
+      const dayName = getDayBaseName(day.dayNumber);
+      const dayDetails = getDayDetails(day.dayNumber);
       const noteSuffix = day.notes?.trim() ? ` (${day.notes.trim()})` : '';
-      return `${dayName}: ${conductorName} - ${passengerName}${noteSuffix}`;
+      const detailsSuffix = dayDetails ? ` (${dayDetails})` : '';
+      const names = [conductorName, passengerName].filter(Boolean).join(' - ');
+      const namesPart = names ? ` ${names}` : '';
+      return `${dayName}:${namesPart}${noteSuffix}${detailsSuffix}`.trimEnd();
     });
 
     return `${header}${lines.join('\n')}`;
   };
 
   const handleGenerate = async () => {
-    if (!isComplete) return;
     const text = generateScheduleText();
     setPreviewText(text);
     const success = await copyToClipboard(text);
@@ -85,10 +95,6 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
       setTimeout(() => setCopied(false), 3000);
     }
   };
-
-  // Determine what role the selected member will fill
-  const isConductor = selectedMember ? (selectedMember.level === 'r4' || selectedMember.level === 'r5') : false;
-  const roleLabel = isConductor ? 'Conductor Slot' : 'Passenger Slot';
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg flex flex-col gap-4">
@@ -141,12 +147,11 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
           <button
             type="button"
             onClick={handleGenerate}
-            disabled={!isComplete}
             className={clsx(
-              'flex items-center gap-2 px-6 py-2 rounded-lg font-bold text-sm transition shadow-lg',
+              'flex items-center gap-2 px-6 py-2 rounded-lg font-bold text-sm transition shadow-lg active:scale-95 cursor-pointer',
               isComplete
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30 active:scale-95 cursor-pointer animate-pulse'
-                : 'bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed'
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30 animate-pulse'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/30'
             )}
           >
             {copied ? (
@@ -164,9 +169,9 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
         </div>
       </div>
 
-      {/* Action Bar: Target Day + All Aboard! + Placeholders */}
+      {/* Action Bar: Target Day + Member Assignments + Placeholders */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* Left: Target Day selector + All Aboard! + Placeholders */}
+        {/* Left: Target Day selector + Member Assignments + Placeholders */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
             <span className="text-xs text-slate-400 font-semibold uppercase">Target Day:</span>
@@ -190,51 +195,73 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onAllAboard}
-            disabled={!selectedMember}
-            className={clsx(
-              'flex items-center gap-2 px-5 py-2.5 rounded-lg font-bold text-sm transition shadow-md',
-              selectedMember
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-amber-500/20 active:scale-95 cursor-pointer'
-                : 'bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
-            )}
-          >
-            <Train className="w-5 h-5" />
-            {selectedMember ? (
-              <span>Add {selectedMember?.name} to {getDayName(selectedDayNumber)}</span>
-            ) : (
-              <span>Select a member to add to {getDayName(selectedDayNumber)}</span>
-            )}
-          </button>
-
-          {/* Placeholders for Passenger Spots */}
-          <div className="flex items-center gap-1.5 bg-slate-800/60 p-1 rounded-lg border border-slate-700/80">
-            <span className="text-[11px] text-slate-400 font-medium px-1.5">Placeholders:</span>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => onSetPlaceholder(PLACEHOLDER_ROLL_DICE)}
-              title={`Put "Roll the dice" in ${getDayName(selectedDayNumber)} passenger slot`}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-pink-950/60 text-pink-300 hover:text-pink-200 border border-pink-500/30 hover:border-pink-500/60 px-2.5 py-1.5 rounded-md text-xs font-semibold transition active:scale-95 cursor-pointer"
+              onClick={() => onAssignMember('conductor')}
+              disabled={!selectedMember}
+              title={selectedMember
+                ? `Add ${selectedMember.name} as ${getDayName(selectedDayNumber)} conductor`
+                : 'Select a member to add as conductor'}
+              className={clsx(
+                'flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold text-sm transition shadow-md',
+                selectedMember
+                  ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-amber-500/20 active:scale-95 cursor-pointer'
+                  : 'bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
+              )}
             >
-              <Dices className="w-3.5 h-3.5 text-pink-400" />
-              <span>Roll the dice</span>
+              <Train className="w-5 h-5" />
+              <span>Add to Conductor</span>
             </button>
             <button
               type="button"
-              onClick={() => onSetPlaceholder(PLACEHOLDER_NOMINATION)}
-              title={`Put "Nomination" in ${getDayName(selectedDayNumber)} passenger slot`}
-              className="flex items-center gap-1.5 bg-slate-800 hover:bg-cyan-950/60 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 hover:border-cyan-500/60 px-2.5 py-1.5 rounded-md text-xs font-semibold transition active:scale-95 cursor-pointer"
+              onClick={() => onAssignMember('passenger')}
+              disabled={!selectedMember}
+              title={selectedMember
+                ? `Add ${selectedMember.name} as ${getDayName(selectedDayNumber)} passenger (VIP)`
+                : 'Select a member to add as passenger (VIP)'}
+              className={clsx(
+                'flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold text-sm transition shadow-md',
+                selectedMember
+                  ? 'bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white shadow-indigo-500/20 active:scale-95 cursor-pointer'
+                  : 'bg-slate-800 text-slate-500 border border-slate-700/60 cursor-not-allowed opacity-60'
+              )}
             >
-              <Award className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Nomination</span>
+              <Users className="w-5 h-5" />
+              <span>Add to Passenger (VIP)</span>
             </button>
           </div>
 
+          {/* Placeholders for either slot */}
+          {(['conductor', 'passenger'] as const).map((slotType) => (
+            <div key={slotType} className="flex items-center gap-1.5 bg-slate-800/60 p-1 rounded-lg border border-slate-700/80">
+              <span className="text-[11px] text-slate-400 font-medium px-1.5">
+                {slotType === 'conductor' ? 'Conductor placeholders:' : 'Passenger placeholders:'}
+              </span>
+              <button
+                type="button"
+                onClick={() => onSetPlaceholder(PLACEHOLDER_ROLL_DICE, slotType)}
+                title={`Put "Roll the dice" in ${getDayName(selectedDayNumber)} ${slotType} slot`}
+                className="flex items-center gap-1.5 bg-slate-800 hover:bg-pink-950/60 text-pink-300 hover:text-pink-200 border border-pink-500/30 hover:border-pink-500/60 px-2.5 py-1.5 rounded-md text-xs font-semibold transition active:scale-95 cursor-pointer"
+              >
+                <Dices className="w-3.5 h-3.5 text-pink-400" />
+                <span>Roll the dice</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetPlaceholder(PLACEHOLDER_NOMINATION, slotType)}
+                title={`Put "Nomination" in ${getDayName(selectedDayNumber)} ${slotType} slot`}
+                className="flex items-center gap-1.5 bg-slate-800 hover:bg-cyan-950/60 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 hover:border-cyan-500/60 px-2.5 py-1.5 rounded-md text-xs font-semibold transition active:scale-95 cursor-pointer"
+              >
+                <Award className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Nomination</span>
+              </button>
+            </div>
+          ))}
+
           {selectedMember ? (
             <span className="text-xs text-slate-300">
-              Put <strong className="text-amber-300 font-semibold">{selectedMember.name}</strong> into {getDayName(selectedDayNumber)} <span className="text-indigo-400 font-medium">({roleLabel})</span>
+              Choose a slot for <strong className="text-amber-300 font-semibold">{selectedMember.name}</strong> on {getDayName(selectedDayNumber)}
             </span>
           ) : (
             <span className="text-xs text-slate-500 italic">
@@ -249,7 +276,7 @@ export const ScheduleGenerator: React.FC<ScheduleGeneratorProps> = ({
         <div className="flex items-center gap-2 text-xs text-amber-400/90 bg-amber-950/20 border border-amber-500/20 px-3.5 py-2 rounded-lg">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>
-            Fill all 14 schedule slots (1 Conductor and 1 Passenger for each day) to enable schedule generation. Currently: <strong>{filledCount} / 14 filled</strong>.
+            <strong>{filledCount} / 14</strong> slots filled. Unfilled slots will be left blank in the generated schedule.
           </span>
         </div>
       ) : (

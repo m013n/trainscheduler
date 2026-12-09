@@ -66,7 +66,7 @@ export const MemberHistoryPopover: React.FC<MemberHistoryPopoverProps> = ({
         if (!role) continue;
 
         const date = new Date(monday);
-        date.setDate(monday.getDate() + (day.dayNumber - 1));
+        date.setDate(monday.getDate() + (day.dayNumber - 2));
         result.push({ weekKey, date, role, notes: day.notes?.trim() || undefined });
       }
     }
@@ -194,7 +194,7 @@ export const MemberHistoryPopover: React.FC<MemberHistoryPopoverProps> = ({
                     isRecent ? 'text-emerald-200' : 'text-slate-200'
                   )}
                 >
-                  {getDayShortName(ride.date.getDay() === 0 ? 7 : ride.date.getDay())} · {formatRideDate(ride.date)}
+                  {getDayShortName(ride.date.getDay() + 1)} · {formatRideDate(ride.date)}
                 </span>
                 {ride.notes && (
                   <span className="text-[10px] text-slate-400 italic truncate" title={ride.notes}>
